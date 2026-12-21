@@ -69,6 +69,8 @@ function crearApp(archivoDatos = path.join(__dirname, '..', 'data', 'clientes.js
     })
   );
 
+  // Express reconoce el manejador de errores por sus 4 parámetros.
+  // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
     console.error(err);
     res.status(500).json({ error: 'Error interno' });
