@@ -21,8 +21,10 @@ Abre http://127.0.0.1:3000
 ## Probar la API
 
 ```
-node server/prueba.js
+npm test
 ```
+
+La API pagina y busca: `GET /api/clientes?q=texto&page=1&limit=10`. Las pruebas usan `node --test`. El CI (`.github/workflows/ci.yml`) corre solo en pull requests y a mano; apágalo con `gh variable set CI_ENABLED --body false`.
 
 ## Contrato del microfrontend
 

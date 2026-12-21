@@ -1,18 +1,10 @@
 const express = require('express');
-const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { RepositorioClientes } = require('./repositorio');
 
-const PORT = process.env.PORT || 3000;
-const DATA_FILE = path.join(__dirname, '..', 'data', 'clientes.json');
 const CAMPOS = ['nombre', 'apellido', 'correo', 'direccion', 'telefono', 'puesto', 'rol', 'empresa'];
 const ROLES = ['Administrador', 'Operador', 'Consulta'];
-
-const app = express();
-app.use(express.json());
-
-const leer = () => JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
-const guardar = (datos) => fs.writeFileSync(DATA_FILE, JSON.stringify(datos, null, 2) + '\n');
 
 function validar(body) {
   const limpio = {};
@@ -26,58 +18,66 @@ function validar(body) {
   return { limpio, errores };
 }
 
-app.get('/api/clientes', (_req, res) => res.json(leer()));
+function crearApp(archivoDatos = path.join(__dirname, '..', 'data', 'clientes.json')) {
+  const repo = new RepositorioClientes(archivoDatos);
+  const app = express();
+  app.use(express.json());
+  const envolver = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
 
-app.get('/api/clientes/:id', (req, res) => {
-  const c = leer().find((x) => x.id === req.params.id);
-  return c ? res.json(c) : res.status(404).json({ error: 'No encontrado' });
-});
+  app.get('/api/clientes', (req, res) => res.json(repo.buscar(req.query)));
 
-app.post('/api/clientes', (req, res) => {
-  const { limpio, errores } = validar(req.body || {});
-  if (errores.length) return res.status(400).json({ errores });
-  const datos = leer();
-  const nuevo = { id: crypto.randomUUID(), ...limpio };
-  datos.push(nuevo);
-  guardar(datos);
-  res.status(201).json(nuevo);
-});
+  app.get('/api/clientes/:id', (req, res) => {
+    const c = repo.porId(req.params.id);
+    return c ? res.json(c) : res.status(404).json({ error: 'No encontrado' });
+  });
 
-app.put('/api/clientes/:id', (req, res) => {
-  const { limpio, errores } = validar(req.body || {});
-  if (errores.length) return res.status(400).json({ errores });
-  const datos = leer();
-  const i = datos.findIndex((x) => x.id === req.params.id);
-  if (i < 0) return res.status(404).json({ error: 'No encontrado' });
-  datos[i] = { id: datos[i].id, ...limpio };
-  guardar(datos);
-  res.json(datos[i]);
-});
+  app.post('/api/clientes', envolver(async (req, res) => {
+    const { limpio, errores } = validar(req.body || {});
+    if (errores.length) return res.status(400).json({ errores });
+    const nuevo = await repo.agregar({ id: crypto.randomUUID(), ...limpio });
+    res.status(201).json(nuevo);
+  }));
 
-app.delete('/api/clientes/:id', (req, res) => {
-  const datos = leer();
-  const resto = datos.filter((x) => x.id !== req.params.id);
-  if (resto.length === datos.length) return res.status(404).json({ error: 'No encontrado' });
-  guardar(resto);
-  res.status(204).end();
-});
+  app.put('/api/clientes/:id', envolver(async (req, res) => {
+    const { limpio, errores } = validar(req.body || {});
+    if (errores.length) return res.status(400).json({ errores });
+    const c = await repo.reemplazar(req.params.id, { id: req.params.id, ...limpio });
+    return c ? res.json(c) : res.status(404).json({ error: 'No encontrado' });
+  }));
 
-app.get('/api/empresas', (_req, res) => {
-  const set = new Set(leer().map((c) => c.empresa).filter(Boolean));
-  res.json([...set].sort());
-});
+  app.delete('/api/clientes/:id', envolver(async (req, res) => {
+    const ok = await repo.borrar(req.params.id);
+    return ok ? res.status(204).end() : res.status(404).json({ error: 'No encontrado' });
+  }));
 
-app.get('/health', (_req, res) => res.json({ status: 'ok' }));
+  app.get('/api/empresas', (_req, res) => res.json(repo.empresas()));
+  app.get('/health', (_req, res) => res.json({ status: 'ok' }));
 
-// Microfrontend (Angular Elements) y shell compilados
-const dist = path.join(__dirname, '..', 'dist');
-app.use('/mfe', express.static(path.join(dist, 'mfe-empresa', 'browser')));
-app.use(express.static(path.join(dist, 'shell', 'browser')));
-app.get(/^\/(?!api|mfe).*/, (_req, res) =>
-  res.sendFile('index.html', { root: path.join(dist, 'shell', 'browser') })
-);
+  // Sitio compilado. El shell lleva hash en sus archivos: caché larga.
+  // El microfrontend no lleva hash: caché corta.
+  const dist = path.join(__dirname, '..', 'dist');
+  app.use('/mfe', express.static(path.join(dist, 'mfe-empresa', 'browser'), { maxAge: '5m' }));
+  app.use(express.static(path.join(dist, 'shell', 'browser'), {
+    index: false,
+    setHeaders: (res, file) => {
+      if (/-[A-Z0-9]{8}\.(js|css)$/.test(file)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    }
+  }));
+  app.get(/^\/(?!api|mfe).*/, (_req, res) =>
+    res.sendFile('index.html', { root: path.join(dist, 'shell', 'browser'), headers: { 'Cache-Control': 'no-cache' } }, (err) => {
+      if (err && !res.headersSent) res.status(404).send('Compila primero: npm run build');
+    })
+  );
+
+  app.use((err, _req, res, _next) => {
+    console.error(err);
+    res.status(500).json({ error: 'Error interno' });
+  });
+  return app;
+}
 
 if (require.main === module) {
-  app.listen(PORT, '127.0.0.1', () => console.log(`http://127.0.0.1:${PORT}`));
+  const PORT = process.env.PORT || 3000;
+  crearApp(process.env.DATA_FILE || undefined).listen(PORT, '127.0.0.1', () => console.log(`http://127.0.0.1:${PORT}`));
 }
-module.exports = app;
+module.exports = { crearApp };
