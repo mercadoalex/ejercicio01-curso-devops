@@ -8,6 +8,20 @@ Sitio responsivo para administrar clientes, con estilo verde inspirado en sivale
 
 Campos: nombre, apellido, correo, dirección, teléfono, puesto, rol y empresa.
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+  U[Navegador] --> S[Shell Angular]
+  S -->|carga bajo demanda| M["mfe-empresa (Angular Elements)"]
+  M -- empresaChange --> S
+  S -->|HTTP /api| A[API Express]
+  A --> R[RepositorioClientes]
+  R --> J[(data/clientes.json)]
+```
+
+Documentación técnica completa en [docs/](docs/README.md).
+
 ## Correr
 
 ```
