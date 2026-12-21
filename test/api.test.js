@@ -12,10 +12,33 @@ const valido = { nombre: 'Ana', apellido: 'Paz', correo: 'ana@e.mx', rol: 'Opera
 before(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'clientes-'));
   archivo = path.join(dir, 'clientes.json');
-  fs.writeFileSync(archivo, JSON.stringify([
-    { id: '1', nombre: 'María', apellido: 'López', correo: 'm@e.mx', direccion: '', telefono: '', puesto: 'Gerente', rol: 'Administrador', empresa: 'Alfa' },
-    { id: '2', nombre: 'Carlos', apellido: 'Ramírez', correo: 'c@e.mx', direccion: '', telefono: '', puesto: 'Analista', rol: 'Operador', empresa: 'Beta' }
-  ]));
+  fs.writeFileSync(
+    archivo,
+    JSON.stringify([
+      {
+        id: '1',
+        nombre: 'María',
+        apellido: 'López',
+        correo: 'm@e.mx',
+        direccion: '',
+        telefono: '',
+        puesto: 'Gerente',
+        rol: 'Administrador',
+        empresa: 'Alfa'
+      },
+      {
+        id: '2',
+        nombre: 'Carlos',
+        apellido: 'Ramírez',
+        correo: 'c@e.mx',
+        direccion: '',
+        telefono: '',
+        puesto: 'Analista',
+        rol: 'Operador',
+        empresa: 'Beta'
+      }
+    ])
+  );
   srv = crearApp(archivo).listen(0, '127.0.0.1');
   await new Promise((r) => srv.once('listening', r));
   base = `http://127.0.0.1:${srv.address().port}`;
@@ -44,7 +67,11 @@ test('GET /api/clientes busca por texto', async () => {
 });
 
 test('POST rechaza datos inválidos', async () => {
-  const r = await fetch(`${base}/api/clientes`, { method: 'POST', headers: j, body: JSON.stringify({ nombre: 'A', correo: 'x' }) });
+  const r = await fetch(`${base}/api/clientes`, {
+    method: 'POST',
+    headers: j,
+    body: JSON.stringify({ nombre: 'A', correo: 'x' })
+  });
   assert.equal(r.status, 400);
   assert.ok((await r.json()).errores.length >= 3);
 });
@@ -56,7 +83,11 @@ test('POST, PUT y DELETE guardan en el archivo', async () => {
   assert.ok(c.id);
   assert.ok(JSON.parse(fs.readFileSync(archivo, 'utf8')).some((x) => x.id === c.id));
 
-  const put = await fetch(`${base}/api/clientes/${c.id}`, { method: 'PUT', headers: j, body: JSON.stringify({ ...valido, puesto: 'QA' }) });
+  const put = await fetch(`${base}/api/clientes/${c.id}`, {
+    method: 'PUT',
+    headers: j,
+    body: JSON.stringify({ ...valido, puesto: 'QA' })
+  });
   assert.equal((await put.json()).puesto, 'QA');
 
   assert.equal((await fetch(`${base}/api/clientes/${c.id}`, { method: 'DELETE' })).status, 204);
@@ -68,7 +99,11 @@ test('escrituras simultáneas no corrompen el archivo', async () => {
   const antes = JSON.parse(fs.readFileSync(archivo, 'utf8')).length;
   const rs = await Promise.all(
     Array.from({ length: 20 }, (_, i) =>
-      fetch(`${base}/api/clientes`, { method: 'POST', headers: j, body: JSON.stringify({ ...valido, nombre: `N${i}` }) })
+      fetch(`${base}/api/clientes`, {
+        method: 'POST',
+        headers: j,
+        body: JSON.stringify({ ...valido, nombre: `N${i}` })
+      })
     )
   );
   assert.ok(rs.every((r) => r.status === 201));

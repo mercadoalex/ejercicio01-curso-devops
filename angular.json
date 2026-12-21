@@ -20,9 +20,7 @@
             "outputPath": "dist/shell",
             "index": "projects/shell/src/index.html",
             "browser": "projects/shell/src/main.ts",
-            "polyfills": [
-              "zone.js"
-            ],
+            "polyfills": ["zone.js"],
             "tsConfig": "projects/shell/tsconfig.app.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -36,9 +34,7 @@
               "node_modules/bootstrap-icons/font/bootstrap-icons.css",
               "projects/shell/src/styles.scss"
             ],
-            "scripts": [
-              "node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"
-            ]
+            "scripts": ["node_modules/bootstrap/dist/js/bootstrap.bundle.min.js"]
           },
           "configurations": {
             "production": {
@@ -77,10 +73,7 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
+            "polyfills": ["zone.js", "zone.js/testing"],
             "tsConfig": "projects/shell/tsconfig.spec.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -89,9 +82,7 @@
                 "input": "projects/shell/public"
               }
             ],
-            "styles": [
-              "projects/shell/src/styles.scss"
-            ],
+            "styles": ["projects/shell/src/styles.scss"],
             "scripts": []
           }
         }
@@ -123,9 +114,7 @@
                 "input": "projects/mfe-empresa/public"
               }
             ],
-            "styles": [
-              "node_modules/bootstrap/dist/css/bootstrap.min.css"
-            ],
+            "styles": ["node_modules/bootstrap/dist/css/bootstrap.min.css"],
             "scripts": [],
             "baseHref": "/mfe/"
           },
@@ -166,10 +155,7 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "polyfills": [
-              "zone.js",
-              "zone.js/testing"
-            ],
+            "polyfills": ["zone.js", "zone.js/testing"],
             "tsConfig": "projects/mfe-empresa/tsconfig.spec.json",
             "inlineStyleLanguage": "scss",
             "assets": [
@@ -178,9 +164,7 @@
                 "input": "projects/mfe-empresa/public"
               }
             ],
-            "styles": [
-              "projects/mfe-empresa/src/styles.scss"
-            ],
+            "styles": ["projects/mfe-empresa/src/styles.scss"],
             "scripts": []
           }
         }

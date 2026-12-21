@@ -31,9 +31,15 @@ import { Component, ViewEncapsulation, computed, input, output, signal } from '@
         @if (opciones().length) {
           <div class="mt-2 d-flex flex-wrap gap-2">
             @for (e of opciones(); track e) {
-              <button type="button" class="btn btn-sm rounded-pill"
-                [class.btn-success]="e === valor()" [class.btn-outline-success]="e !== valor()"
-                (click)="cambiar(e)">{{ e }}</button>
+              <button
+                type="button"
+                class="btn btn-sm rounded-pill"
+                [class.btn-success]="e === valor()"
+                [class.btn-outline-success]="e !== valor()"
+                (click)="cambiar(e)"
+              >
+                {{ e }}
+              </button>
             }
           </div>
         }
@@ -42,11 +48,25 @@ import { Component, ViewEncapsulation, computed, input, output, signal } from '@
   `,
   styles: [
     `
-      mfe-empresa { display: block; }
-      .insignia { background: #00a651; }
-      .btn-success { --bs-btn-bg: #00a651; --bs-btn-border-color: #00a651; }
-      .btn-outline-success { --bs-btn-color: #00a651; --bs-btn-border-color: #00a651; --bs-btn-hover-bg: #00a651; }
-      .form-control:focus { border-color: #00a651; box-shadow: 0 0 0 .25rem rgba(0,166,81,.25); }
+      mfe-empresa {
+        display: block;
+      }
+      .insignia {
+        background: #00a651;
+      }
+      .btn-success {
+        --bs-btn-bg: #00a651;
+        --bs-btn-border-color: #00a651;
+      }
+      .btn-outline-success {
+        --bs-btn-color: #00a651;
+        --bs-btn-border-color: #00a651;
+        --bs-btn-hover-bg: #00a651;
+      }
+      .form-control:focus {
+        border-color: #00a651;
+        box-shadow: 0 0 0 0.25rem rgba(0, 166, 81, 0.25);
+      }
     `
   ]
 })
