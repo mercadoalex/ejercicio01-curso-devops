@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Cliente, Pagina } from './cliente';
+import { Cliente, Extremos, Pagina } from './cliente';
 
 @Injectable({ providedIn: 'root' })
 export class ClientesService {
@@ -22,6 +22,9 @@ export class ClientesService {
   }
   eliminar(id: string): Observable<unknown> {
     return this.http.delete(`${this.base}/${id}`);
+  }
+  ranking(n = 5): Observable<Extremos> {
+    return this.http.get<Extremos>('/api/ranking', { params: { n } });
   }
   empresas(): Observable<string[]> {
     return this.http.get<string[]>('/api/empresas');

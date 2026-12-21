@@ -17,7 +17,7 @@ flowchart LR
 | Shell         | `projects/shell`        | Lista, búsqueda, paginación y formulario de clientes |
 | Microfrontend | `projects/mfe-empresa`  | Elegir la empresa del cliente                        |
 | API           | `server/server.js`      | Rutas REST, validación y servir el sitio compilado   |
-| Repositorio   | `server/repositorio.js` | Datos en memoria y escritura en el JSON              |
+| Repositorio   | `server/repositorio.js` | Datos en memoria, escritura en el JSON y ranking     |
 
 ## Decisiones
 

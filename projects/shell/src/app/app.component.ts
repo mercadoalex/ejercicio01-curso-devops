@@ -32,6 +32,9 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
               >
             </li>
             <li class="nav-item">
+              <a class="nav-link" routerLink="/ranking" routerLinkActive="active">Ranking</a>
+            </li>
+            <li class="nav-item">
               <a class="btn btn-verde rounded-pill px-4" routerLink="/clientes/nuevo"
                 ><i class="bi bi-plus-lg"></i> Nuevo cliente</a
               >
