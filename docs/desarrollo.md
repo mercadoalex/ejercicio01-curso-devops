@@ -11,6 +11,6 @@ Requisito: Node 22.
 | Lint | `npm run lint` |
 
 ## CI
-`.github/workflows/ci.yml` corre lint, pruebas y compilación. Solo corre en pull requests y a mano, se salta borradores y cambios solo de `.md`, cancela la corrida anterior y tiene un límite de 12 minutos.
+`.github/workflows/ci.yml` corre lint, pruebas y compilación. Solo corre en pull requests y a mano, se salta borradores (corre también con cambios solo de `.md`, porque `main` exige el check), cancela la corrida anterior y tiene un límite de 12 minutos.
 
 Apagarlo: `gh variable set CI_ENABLED --body false`.

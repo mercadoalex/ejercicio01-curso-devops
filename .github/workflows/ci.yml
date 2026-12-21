@@ -2,8 +2,6 @@ name: CI
 
 on:
   pull_request:
-    paths-ignore:
-      - '**.md'
   workflow_dispatch:
 
 # Cancela la corrida anterior de la misma rama (ahorra minutos).
