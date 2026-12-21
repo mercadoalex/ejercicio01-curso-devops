@@ -42,11 +42,11 @@ La API pagina y busca: `GET /api/clientes?q=texto&page=1&limit=10`. Las pruebas 
 
 ## Contrato del microfrontend
 
-| Parte | Nombre | Tipo |
-|---|---|---|
-| Atributo | `empresa` | texto |
-| Atributo | `empresas` | lista JSON de sugerencias |
-| Evento | `empresaChange` | `detail` = nombre de la empresa |
+| Parte    | Nombre          | Tipo                            |
+| -------- | --------------- | ------------------------------- |
+| Atributo | `empresa`       | texto                           |
+| Atributo | `empresas`      | lista JSON de sugerencias       |
+| Evento   | `empresaChange` | `detail` = nombre de la empresa |
 
 ## Pendiente
 

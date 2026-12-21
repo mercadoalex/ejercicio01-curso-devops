@@ -6,10 +6,7 @@ import { EmpresaSelectorComponent } from './app/empresa-selector.component';
 createApplication(appConfig)
   .then((app) => {
     if (!customElements.get('mfe-empresa')) {
-      customElements.define(
-        'mfe-empresa',
-        createCustomElement(EmpresaSelectorComponent, { injector: app.injector })
-      );
+      customElements.define('mfe-empresa', createCustomElement(EmpresaSelectorComponent, { injector: app.injector }));
     }
   })
   .catch((err) => console.error(err));
