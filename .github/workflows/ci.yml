@@ -27,6 +27,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Lint
+        run: npm run lint
       - name: Pruebas de la API
         run: npm test
       - name: Compilar shell y microfrontend
