@@ -11,3 +11,10 @@ export interface Cliente {
   rol: string;
   empresa: string;
 }
+
+export interface Pagina {
+  items: Cliente[];
+  total: number;
+  page: number;
+  limit: number;
+}

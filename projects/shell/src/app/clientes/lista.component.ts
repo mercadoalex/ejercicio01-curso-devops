@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Cliente } from '../core/cliente';
 import { ClientesService } from '../core/clientes.service';
@@ -6,14 +6,15 @@ import { ClientesService } from '../core/clientes.service';
 @Component({
   selector: 'app-lista',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink],
   template: `
     <div class="d-flex flex-column flex-md-row gap-2 justify-content-between align-items-md-center mb-3">
-      <h2 class="h4 mb-0">Clientes <span class="badge rounded-pill text-bg-success">{{ filtrados().length }}</span></h2>
+      <h2 class="h4 mb-0">Clientes <span class="badge rounded-pill text-bg-success">{{ total() }}</span></h2>
       <div class="input-group" style="max-width: 360px">
         <span class="input-group-text bg-white"><i class="bi bi-search"></i></span>
         <input class="form-control" type="search" placeholder="Buscar por nombre, correo o empresa"
-          aria-label="Buscar" (input)="busqueda.set($any($event.target).value)" />
+          aria-label="Buscar" (input)="buscar($any($event.target).value)" />
       </div>
     </div>
 
@@ -27,7 +28,7 @@ import { ClientesService } from '../core/clientes.service';
               <th class="d-none d-lg-table-cell">Teléfono</th><th>Rol</th><th class="text-end">Acciones</th></tr>
           </thead>
           <tbody>
-            @for (c of filtrados(); track c.id) {
+            @for (c of clientes(); track c.id) {
               <tr>
                 <td>
                   <div class="d-flex align-items-center gap-2">
@@ -54,28 +55,48 @@ import { ClientesService } from '../core/clientes.service';
         </table>
       </div>
     </div>
+
+    @if (paginas() > 1) {
+      <nav class="d-flex justify-content-center align-items-center gap-3 mt-3" aria-label="Paginación">
+        <button class="btn btn-outline-verde rounded-pill" [disabled]="pagina() <= 1" (click)="ir(pagina() - 1)">Anterior</button>
+        <span class="text-muted">Página {{ pagina() }} de {{ paginas() }}</span>
+        <button class="btn btn-outline-verde rounded-pill" [disabled]="pagina() >= paginas()" (click)="ir(pagina() + 1)">Siguiente</button>
+      </nav>
+    }
   `
 })
 export class ListaComponent implements OnInit {
   private svc = inject(ClientesService);
+  private limite = 10;
+  private espera?: ReturnType<typeof setTimeout>;
+  private texto = '';
   clientes = signal<Cliente[]>([]);
-  busqueda = signal('');
+  total = signal(0);
+  pagina = signal(1);
+  paginas = computed(() => Math.max(1, Math.ceil(this.total() / this.limite)));
   cargando = signal(true);
   error = signal('');
 
-  filtrados = computed(() => {
-    const q = this.busqueda().toLowerCase().trim();
-    if (!q) return this.clientes();
-    return this.clientes().filter((c) =>
-      [c.nombre, c.apellido, c.correo, c.empresa, c.puesto].some((v) => (v || '').toLowerCase().includes(q))
-    );
-  });
-
   ngOnInit() { this.cargar(); }
 
+  /** Espera 300 ms tras la última tecla antes de pedir al servidor. */
+  buscar(q: string) {
+    clearTimeout(this.espera);
+    this.espera = setTimeout(() => { this.texto = q; this.pagina.set(1); this.cargar(); }, 300);
+  }
+
+  ir(p: number) { this.pagina.set(p); this.cargar(); }
+
   cargar() {
-    this.svc.listar().subscribe({
-      next: (d) => { this.clientes.set(d); this.cargando.set(false); },
+    this.cargando.set(true);
+    this.svc.listar(this.texto, this.pagina(), this.limite).subscribe({
+      next: (r) => {
+        this.clientes.set(r.items);
+        this.total.set(r.total);
+        this.cargando.set(false);
+        this.error.set('');
+        if (!r.items.length && r.total > 0 && this.pagina() > 1) this.ir(this.paginas());
+      },
       error: () => { this.error.set('No se pudo cargar la lista. ¿Está corriendo el servidor?'); this.cargando.set(false); }
     });
   }
@@ -83,7 +104,7 @@ export class ListaComponent implements OnInit {
   eliminar(c: Cliente) {
     if (!c.id || !confirm(`¿Eliminar a ${c.nombre} ${c.apellido}?`)) return;
     this.svc.eliminar(c.id).subscribe({
-      next: () => this.clientes.update((l) => l.filter((x) => x.id !== c.id)),
+      next: () => this.cargar(),
       error: () => this.error.set('No se pudo eliminar.')
     });
   }
