@@ -1,0 +1,24 @@
+[
+  {
+    "id": "a1b2c3d4-0001-4000-8000-000000000001",
+    "nombre": "María",
+    "apellido": "López",
+    "correo": "maria.lopez@ejemplo.mx",
+    "direccion": "Av. Reforma 100, CDMX",
+    "telefono": "5512345678",
+    "puesto": "Gerente de Finanzas",
+    "rol": "Administrador",
+    "empresa": "Grupo Alfa"
+  },
+  {
+    "id": "a1b2c3d4-0002-4000-8000-000000000002",
+    "nombre": "Carlos",
+    "apellido": "Ramírez",
+    "correo": "carlos.ramirez@ejemplo.mx",
+    "direccion": "Calle Hidalgo 45, Guadalajara",
+    "telefono": "3398765432",
+    "puesto": "Analista de Compras",
+    "rol": "Operador",
+    "empresa": "Comercial Beta"
+  }
+]

@@ -1,0 +1,20 @@
+:root {
+  --verde: #00a651;
+  --verde-oscuro: #006b35;
+  --bs-primary: #00a651;
+  --bs-link-color: #00a651;
+  --bs-link-hover-color: #006b35;
+}
+body { background: #f4f8f5; font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; }
+.marca { color: var(--verde-oscuro); letter-spacing: -.5px; span { color: var(--verde); } }
+.nav-link.active { color: var(--verde) !important; font-weight: 600; }
+.hero { background: linear-gradient(120deg, var(--verde-oscuro), var(--verde) 70%, #7ed957); }
+.btn-verde { background: var(--verde); border-color: var(--verde); color: #fff; font-weight: 600;
+  &:hover, &:focus { background: var(--verde-oscuro); border-color: var(--verde-oscuro); color: #fff; } }
+.btn-outline-verde { color: var(--verde); border-color: var(--verde);
+  &:hover { background: var(--verde); color: #fff; } }
+.card { border-radius: 1rem; }
+.form-control:focus, .form-select:focus { border-color: var(--verde); box-shadow: 0 0 0 .25rem rgba(0,166,81,.25); }
+.avatar { width: 42px; height: 42px; border-radius: 50%; background: #e3f6ea; color: var(--verde-oscuro);
+  display: inline-flex; align-items: center; justify-content: center; font-weight: 700; }
+.table > :not(caption) > * > * { vertical-align: middle; }
