@@ -1,6 +1,8 @@
 # API REST
 
-Base: `http://127.0.0.1:3000`
+Base local: `http://127.0.0.1:3000`
+
+Base en AWS `dev`: la Function URL de la Lambda (salida `url_api` de Terraform y resumen de la corrida "Deploy dev"). El sitio la lee de `config.json`.
 
 | Método | Ruta                               | Descripción                                                         | Respuesta                     |
 | ------ | ---------------------------------- | ------------------------------------------------------------------- | ----------------------------- |

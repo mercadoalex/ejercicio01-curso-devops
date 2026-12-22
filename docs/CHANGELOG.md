@@ -22,3 +22,8 @@
 - El pipeline `deploy-dev.yml` usa la variable `ENV` de GitHub para saber el ambiente (carpeta, estado y variable `ambiente` de Terraform).
 - El pipeline usa la variable `REGION` de GitHub para la región de AWS y de Terraform (dev = `us-east-2`).
 - El rol OIDC acepta el formato inmutable del claim `sub` de GitHub (arregla `Not authorized to perform sts:AssumeRoleWithWebIdentity`).
+- API en AWS (opción A): Lambda Node 22 con Function URL, datos en `clientes.json` dentro de un bucket S3 privado con versiones.
+- Infraestructura 100% declarativa: Terraform sube también el sitio (`dist`), `config.json` con la URL de la API y los datos iniciales. Se quitan los `aws s3 sync` del pipeline.
+- La API guarda en un "almacén" intercambiable (`server/almacenes.js`): archivo local o S3.
+- Angular lee `config.json` al arrancar y antepone la URL de la API a `/api/...`.
+- Nuevos módulos: `site-content`, `s3-data`, `lambda-api`, `iam-lambda-api`. La pila `app` usa el provider AWS v6.

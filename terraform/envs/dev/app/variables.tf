@@ -19,3 +19,9 @@ variable "ambiente" {
     error_message = "Esta pila solo despliega el ambiente dev."
   }
 }
+
+variable "lambda_reserved_concurrency" {
+  description = "1 = una sola copia de la Lambda (las escrituras al JSON no se pisan). -1 = sin reserva: úsalo si tu cuenta tiene límite bajo de concurrencia."
+  type        = number
+  default     = -1
+}

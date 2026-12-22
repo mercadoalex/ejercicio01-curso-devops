@@ -1,18 +1,32 @@
-const fs = require('fs');
-const fsp = require('fs/promises');
-
 /**
- * Repositorio de clientes sobre un archivo JSON.
- * - Lee el archivo una sola vez y trabaja en memoria.
+ * Repositorio de clientes.
+ * - Lee los datos una sola vez del almacén (archivo local o S3) y trabaja en memoria.
  * - Escribe de forma asíncrona, en cola (una escritura a la vez).
- * - Escritura atómica: archivo temporal + rename.
+ * - Cada almacén escribe de forma atómica (ver almacenes.js).
  */
 class RepositorioClientes {
-  constructor(archivo) {
-    this.archivo = archivo;
-    this.datos = JSON.parse(fs.readFileSync(archivo, 'utf8'));
+  constructor(almacen) {
+    this.almacen = almacen;
+    this.datos = [];
     this.cola = Promise.resolve();
     this.posiciones = null;
+    this.listo = null;
+  }
+
+  /** Carga los datos la primera vez. Si falla, el siguiente intento vuelve a leer. */
+  cargar() {
+    if (!this.listo) {
+      this.listo = this.almacen.leer().then(
+        (d) => {
+          this.datos = Array.isArray(d) ? d : [];
+        },
+        (err) => {
+          this.listo = null;
+          throw err;
+        }
+      );
+    }
+    return this.listo;
   }
 
   /**
@@ -103,11 +117,7 @@ class RepositorioClientes {
   /** Encola la escritura; las llamadas simultáneas no se pisan. */
   persistir() {
     this.posiciones = null;
-    const siguiente = this.cola.then(async () => {
-      const tmp = `${this.archivo}.${process.pid}.tmp`;
-      await fsp.writeFile(tmp, JSON.stringify(this.datos, null, 2) + '\n');
-      await fsp.rename(tmp, this.archivo);
-    });
+    const siguiente = this.cola.then(() => this.almacen.escribir(this.datos));
     this.cola = siguiente.catch(() => {});
     return siguiente;
   }

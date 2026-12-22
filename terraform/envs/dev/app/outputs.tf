@@ -3,8 +3,17 @@ output "url_sitio" {
   value       = module.sitio.website_url
 }
 
+output "url_api" {
+  description = "URL pública de la API (Function URL, HTTPS)."
+  value       = module.api.url
+}
+
 output "bucket" {
   value = module.sitio.bucket_name
+}
+
+output "bucket_datos" {
+  value = module.datos.bucket_name
 }
 
 output "vpc_id" {
