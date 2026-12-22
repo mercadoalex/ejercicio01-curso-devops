@@ -9,7 +9,10 @@ const ROLES = ['Administrador', 'Operador', 'Consulta'];
 function validar(body) {
   const limpio = {};
   for (const c of CAMPOS) limpio[c] = typeof body[c] === 'string' ? body[c].trim() : '';
+  const d = body.desempeno === undefined || body.desempeno === '' ? 0 : Number(body.desempeno);
+  limpio.desempeno = d;
   const errores = [];
+  if (!Number.isFinite(d) || d < 0 || d > 100) errores.push('desempeno debe estar entre 0 y 100');
   for (const c of ['nombre', 'apellido', 'correo', 'rol']) {
     if (!limpio[c]) errores.push(`${c} es obligatorio`);
   }
@@ -58,6 +61,8 @@ function crearApp(archivoDatos = path.join(__dirname, '..', 'data', 'clientes.js
       return ok ? res.status(204).end() : res.status(404).json({ error: 'No encontrado' });
     })
   );
+
+  app.get('/api/ranking', (req, res) => res.json(repo.extremos(req.query.n)));
 
   app.get('/api/empresas', (_req, res) => res.json(repo.empresas()));
   app.get('/health', (_req, res) => res.json({ status: 'ok' }));

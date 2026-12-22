@@ -10,6 +10,10 @@ export interface Cliente {
   puesto: string;
   rol: string;
   empresa: string;
+  /** Calificación de desempeño, 0 a 100. */
+  desempeno?: number;
+  /** Posición calculada por el servidor (1 = mejor). */
+  ranking?: number;
 }
 
 export interface Pagina {
@@ -17,4 +21,10 @@ export interface Pagina {
   total: number;
   page: number;
   limit: number;
+}
+
+export interface Extremos {
+  total: number;
+  mejores: Cliente[];
+  peores: Cliente[];
 }
