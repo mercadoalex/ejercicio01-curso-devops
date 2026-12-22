@@ -24,3 +24,9 @@ variable "state_bucket" {
   description = "Salida bucket_estado del paso bootstrap."
   type        = string
 }
+
+variable "github_sub_prefixes" {
+  description = "Prefijo inmutable del repo. Se lee con: gh api repos/DUEÑO/REPO/actions/oidc/customization/sub (campo sub_claim_prefix)."
+  type        = list(string)
+  default     = ["repo:mercadoalex@1033792/ejercicio01-curso-devops@1505949105"]
+}

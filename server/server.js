@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const crypto = require('crypto');
 const { RepositorioClientes } = require('./repositorio');
+const { AlmacenArchivo } = require('./almacenes');
 
 const CAMPOS = ['nombre', 'apellido', 'correo', 'direccion', 'telefono', 'puesto', 'rol', 'empresa'];
 const ROLES = ['Administrador', 'Operador', 'Consulta'];
@@ -21,11 +22,18 @@ function validar(body) {
   return { limpio, errores };
 }
 
-function crearApp(archivoDatos = path.join(__dirname, '..', 'data', 'clientes.json')) {
-  const repo = new RepositorioClientes(archivoDatos);
+/**
+ * @param {string | {leer: Function, escribir: Function}} almacen
+ *   Ruta de un archivo JSON (local) o un almacén ya creado (por ejemplo AlmacenS3 en Lambda).
+ */
+function crearApp(almacen = path.join(__dirname, '..', 'data', 'clientes.json')) {
+  const repo = new RepositorioClientes(typeof almacen === 'string' ? new AlmacenArchivo(almacen) : almacen);
   const app = express();
   app.use(express.json());
   const envolver = (fn) => (req, res, next) => Promise.resolve(fn(req, res)).catch(next);
+
+  // Los datos se cargan una vez, antes de la primera petición a la API.
+  app.use('/api', (_req, _res, next) => repo.cargar().then(() => next(), next));
 
   app.get('/api/clientes', (req, res) => res.json(repo.buscar(req.query)));
 

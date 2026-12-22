@@ -32,10 +32,15 @@ data "aws_iam_policy_document" "confianza" {
     }
 
     # Solo este repositorio y solo este ambiente de GitHub.
+    # GitHub puede mandar el formato clásico (repo:dueño/nombre) o el inmutable con IDs
+    # (repo:dueño@ID/nombre@ID). Se aceptan los dos, siempre con valor exacto.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:${var.github_environment}"]
+      values = concat(
+        ["repo:${var.github_repo}:environment:${var.github_environment}"],
+        [for p in var.github_sub_prefixes : "${p}:environment:${var.github_environment}"]
+      )
     }
   }
 }
@@ -89,14 +94,64 @@ data "aws_iam_policy_document" "terraform" {
     resources = ["arn:aws:s3:::${var.state_bucket}/${var.state_key_prefix}/*"]
   }
 
-  # Buckets del sitio (crear, configurar y borrar).
+  # Buckets del sitio y de datos (crear, configurar, subir archivos y borrar).
   statement {
-    sid     = "BucketsDelSitio"
+    sid     = "BucketsDelProyecto"
     actions = ["s3:*"]
-    resources = [
-      "arn:aws:s3:::${var.site_bucket_prefix}*",
-      "arn:aws:s3:::${var.site_bucket_prefix}*/*",
-    ]
+    resources = flatten([
+      for p in concat([var.site_bucket_prefix], var.extra_bucket_prefixes) : [
+        "arn:aws:s3:::${p}*",
+        "arn:aws:s3:::${p}*/*",
+      ]
+    ])
+  }
+
+  # API: funciones Lambda del proyecto y su Function URL.
+  dynamic "statement" {
+    for_each = var.lambda_role_arn == "" ? [] : [1]
+    content {
+      sid       = "Lambda"
+      actions   = ["lambda:*"]
+      resources = ["arn:aws:lambda:*:${data.aws_caller_identity.actual.account_id}:function:${var.resource_name_prefix}-*"]
+    }
+  }
+
+  # Entregar a Lambda SOLO su rol (creado a mano en identity), no cualquier rol.
+  dynamic "statement" {
+    for_each = var.lambda_role_arn == "" ? [] : [1]
+    content {
+      sid       = "PasarRolLambda"
+      actions   = ["iam:PassRole"]
+      resources = [var.lambda_role_arn]
+
+      condition {
+        test     = "StringEquals"
+        variable = "iam:PassedToService"
+        values   = ["lambda.amazonaws.com"]
+      }
+    }
+  }
+
+  # Logs de la Lambda.
+  dynamic "statement" {
+    for_each = var.lambda_role_arn == "" ? [] : [1]
+    content {
+      sid     = "LogsLambda"
+      actions = ["logs:*"]
+      resources = [
+        "arn:aws:logs:*:${data.aws_caller_identity.actual.account_id}:log-group:/aws/lambda/${var.resource_name_prefix}-*",
+        "arn:aws:logs:*:${data.aws_caller_identity.actual.account_id}:log-group:/aws/lambda/${var.resource_name_prefix}-*:*",
+      ]
+    }
+  }
+
+  dynamic "statement" {
+    for_each = var.lambda_role_arn == "" ? [] : [1]
+    content {
+      sid       = "LogsListar"
+      actions   = ["logs:DescribeLogGroups"]
+      resources = ["*"]
+    }
   }
 
   # Red: VPC, subred pública, gateway y rutas.

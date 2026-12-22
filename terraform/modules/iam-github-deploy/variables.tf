@@ -54,7 +54,25 @@ variable "site_bucket_prefix" {
 }
 
 variable "resource_name_prefix" {
-  description = "Prefijo de nombre de los recursos de red (solo informativo en etiquetas)."
+  description = "Prefijo de nombre de las funciones Lambda y sus logs (por ejemplo clientes-dev)."
   type        = string
   default     = ""
+}
+
+variable "extra_bucket_prefixes" {
+  description = "Otros prefijos de bucket que el rol puede administrar (por ejemplo el bucket de datos)."
+  type        = list(string)
+  default     = []
+}
+
+variable "lambda_role_arn" {
+  description = "Rol de ejecución de la Lambda. Si se da, el pipeline puede crear la Lambda y entregarle SOLO este rol."
+  type        = string
+  default     = ""
+}
+
+variable "github_sub_prefixes" {
+  description = "Prefijos extra del claim sub (formato inmutable de GitHub, por ejemplo repo:dueño@ID/nombre@ID)."
+  type        = list(string)
+  default     = []
 }

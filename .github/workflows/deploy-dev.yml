@@ -1,8 +1,9 @@
 name: Deploy dev
 
 # Se ejecuta al fusionar a una rama de sprint (sprint/01, sprint/02...) o a mano.
-# Primero corren las pruebas del CI. Si pasan, Terraform crea la infraestructura
-# en Ohio (us-east-2) y se sube el sitio al bucket del ambiente dev.
+# Primero corren las pruebas del CI. Si pasan, Terraform crea TODO de forma declarativa
+# en la región del ambiente (variable REGION; dev = us-east-2, Ohio):
+# bucket del sitio y sus archivos, config.json, bucket de datos, Lambda de la API y su URL.
 on:
   push:
     branches:
@@ -32,8 +33,101 @@ jobs:
     permissions:
       id-token: write # pedir el token OIDC para asumir el rol de AWS
       contents: read
+    outputs:
+      url_sitio: ${{ steps.salidas.outputs.url }}
+      url_api: ${{ steps.salidas.outputs.api }}
     env:
-      AWS_REGION: us-east-2 # Ohio
+      # Variables del ambiente en GitHub (dev: ENV = dev, REGION = us-east-2).
+      AWS_REGION: ${{ vars.REGION }}
+      TF_VAR_region: ${{ vars.REGION }}
+      ENV: ${{ vars.ENV }}
+      TF_VAR_ambiente: ${{ vars.ENV }}
+    steps:
+      - name: Comprobar ambiente
+        run: |
+          echo "Ambiente: ${ENV:-sin definir}  Región: ${AWS_REGION:-sin definir}"
+          if [ -z "$AWS_REGION" ]; then
+            echo "::error::Falta la variable REGION en el ambiente de GitHub."
+            exit 1
+          fi
+          if [ "$ENV" != "dev" ]; then
+            echo "::error::La variable ENV debe ser 'dev' en este workflow (valor actual: '${ENV}')."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Compilar el sitio (crea dist)
+        run: npm run build
+
+      - name: Instalar dependencias de la API (para el zip de la Lambda)
+        working-directory: server
+        run: npm ci --omit=dev
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.3
+          terraform_wrapper: false
+
+      - name: Terraform init
+        working-directory: terraform/envs/${{ env.ENV }}/app
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=clientes/${ENV}/app.tfstate"
+
+      - name: Terraform validate
+        working-directory: terraform/envs/${{ env.ENV }}/app
+        run: terraform validate
+
+      - name: Terraform plan
+        working-directory: terraform/envs/${{ env.ENV }}/app
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        working-directory: terraform/envs/${{ env.ENV }}/app
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Leer salidas de Terraform
+        id: salidas
+        working-directory: terraform/envs/${{ env.ENV }}/app
+        run: |
+          echo "url=$(terraform output -raw url_sitio)" >> "$GITHUB_OUTPUT"
+          echo "api=$(terraform output -raw url_api)" >> "$GITHUB_OUTPUT"
+
+      - name: Probar la API
+        run: |
+          curl -fsS "${{ steps.salidas.outputs.api }}/health"
+          echo
+          curl -fsS "${{ steps.salidas.outputs.api }}/api/clientes?limit=1" | head -c 300
+          echo
+
+      - name: Resumen
+        run: |
+          echo "Sitio ${ENV} (${AWS_REGION}): ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "API: ${{ steps.salidas.outputs.api }}" >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    # Tercer job: pruebas end-to-end con Playwright contra el sitio ya desplegado en dev.
+    needs: desplegar
+    if: ${{ vars.CI_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      E2E_BASE_URL: ${{ needs.desplegar.outputs.url_sitio }}
     steps:
       - uses: actions/checkout@v4
 
@@ -44,47 +138,18 @@ jobs:
 
       - run: npm ci
 
-      - name: Compilar (crea dist)
-        run: npm run build
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
 
-      - uses: aws-actions/configure-aws-credentials@v4
+      - name: Pruebas e2e (alta de cliente por el formulario)
+        run: npx playwright test
+
+      - name: Guardar reporte si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
         with:
-          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
-
-      - uses: hashicorp/setup-terraform@v3
-        with:
-          terraform_version: 1.11.3
-
-      - name: Terraform init
-        working-directory: terraform/envs/dev/app
-        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
-
-      - name: Terraform validate
-        working-directory: terraform/envs/dev/app
-        run: terraform validate
-
-      - name: Terraform plan
-        working-directory: terraform/envs/dev/app
-        run: terraform plan -input=false -out=tfplan
-
-      - name: Terraform apply
-        working-directory: terraform/envs/dev/app
-        run: terraform apply -input=false -auto-approve tfplan
-
-      - name: Leer salidas de Terraform
-        id: salidas
-        working-directory: terraform/envs/dev/app
-        run: |
-          echo "bucket=$(terraform output -raw bucket)" >> "$GITHUB_OUTPUT"
-          echo "url=$(terraform output -raw url_sitio)" >> "$GITHUB_OUTPUT"
-
-      # El shell va en la raíz del bucket y el microfrontend en mfe/ (el shell lo busca en /mfe/main.js).
-      - name: Subir el shell
-        run: aws s3 sync dist/shell/browser "s3://${{ steps.salidas.outputs.bucket }}/" --delete --exclude "mfe/*"
-
-      - name: Subir el microfrontend
-        run: aws s3 sync dist/mfe-empresa/browser "s3://${{ steps.salidas.outputs.bucket }}/mfe/" --delete
-
-      - name: Resumen
-        run: echo "Sitio dev (Ohio) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 3

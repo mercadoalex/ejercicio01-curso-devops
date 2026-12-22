@@ -3,15 +3,20 @@ terraform {
 
   required_providers {
     aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
+      source = "hashicorp/aws"
+      # v6: necesaria para invoked_via_function_url (Function URL pública).
+      version = "~> 6.0"
+    }
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.7"
     }
   }
 
   # El bucket se pasa al iniciar: terraform init -backend-config="bucket=NOMBRE"
   backend "s3" {
     key          = "clientes/dev/app.tfstate"
-    region       = "us-east-2"
+    region       = "us-east-2" # región del bucket de estado (bootstrap), no la del sitio
     encrypt      = true
     use_lockfile = true
   }

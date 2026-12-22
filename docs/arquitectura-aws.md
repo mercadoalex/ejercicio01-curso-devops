@@ -1,4 +1,21 @@
-# Arquitectura en AWS (región Querétaro)
+# Arquitectura en AWS
+
+## Lo que corre hoy en `dev` (Ohio, `us-east-2`)
+
+Versión simple (opción A), creada por Terraform en `terraform/envs/dev/app`. Detalle en [terraform/README.md](../terraform/README.md).
+
+```mermaid
+flowchart LR
+  U[Navegador] -->|HTTP| S3S[(S3 sitio público<br/>shell + mfe + config.json)]
+  U -->|HTTPS /api/*| URL[Lambda Function URL]
+  URL --> L[Lambda clientes-dev-api]
+  L --> S3D[(S3 datos privado<br/>clientes.json)]
+  L --> CW[CloudWatch Logs]
+  GH[GitHub Actions + OIDC] -->|terraform apply| S3S
+  GH -->|terraform apply| L
+```
+
+## Destino para `prod` (región Querétaro)
 
 Región: **Mexico (Central), `mx-central-1`**, en Querétaro.
 
