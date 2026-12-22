@@ -28,6 +28,8 @@ Archivo: `.github/workflows/deploy-dev.yml`.
 6. Sube el shell a la raíz del bucket y el microfrontend a la carpeta `mfe/`.
 7. Escribe la URL del sitio en el resumen de la corrida.
 
+El pipeline lee la variable `ENV` del ambiente `dev` de GitHub (valor `dev`). La usa para elegir la carpeta de Terraform (`envs/ENV/app`), la ruta del estado (`clientes/ENV/app.tfstate`) y la variable `ambiente`. Si `ENV` no vale `dev`, el pipeline se detiene.
+
 Se apaga con `gh variable set CI_ENABLED --body false`.
 
 ## Puesta en marcha (una sola vez, a mano)

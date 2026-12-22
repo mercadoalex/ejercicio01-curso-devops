@@ -19,3 +19,4 @@
 - Ranking de clientes por desempeño: posición para cada cliente, `GET /api/ranking` y pantalla con los 5 mejores y los 5 peores.
 - 32 clientes de prueba aleatorios en `data/clientes.json` (ambiente `dev`).
 - `TODO.md` con la lógica del ranking para el sprint 03.
+- El pipeline `deploy-dev.yml` usa la variable `ENV` de GitHub para saber el ambiente (carpeta, estado y variable `ambiente` de Terraform).

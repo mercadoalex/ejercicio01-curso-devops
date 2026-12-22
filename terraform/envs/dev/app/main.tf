@@ -1,7 +1,7 @@
 data "aws_caller_identity" "actual" {}
 
 locals {
-  ambiente = "dev"
+  ambiente = var.ambiente
   nombre   = "${var.proyecto}-${local.ambiente}"
   tags = {
     Proyecto = var.proyecto

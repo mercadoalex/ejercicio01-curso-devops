@@ -34,7 +34,18 @@ jobs:
       contents: read
     env:
       AWS_REGION: us-east-2 # Ohio
+      # Variable ENV del ambiente dev en GitHub (por ejemplo ENV = dev).
+      ENV: ${{ vars.ENV }}
+      TF_VAR_ambiente: ${{ vars.ENV }}
     steps:
+      - name: Comprobar ambiente
+        run: |
+          echo "Ambiente: ${ENV:-sin definir}"
+          if [ "$ENV" != "dev" ]; then
+            echo "::error::La variable ENV debe ser 'dev' en este workflow (valor actual: '${ENV}')."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -57,24 +68,27 @@ jobs:
           terraform_version: 1.11.3
 
       - name: Terraform init
-        working-directory: terraform/envs/dev/app
-        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+        working-directory: terraform/envs/${{ env.ENV }}/app
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=clientes/${ENV}/app.tfstate"
 
       - name: Terraform validate
-        working-directory: terraform/envs/dev/app
+        working-directory: terraform/envs/${{ env.ENV }}/app
         run: terraform validate
 
       - name: Terraform plan
-        working-directory: terraform/envs/dev/app
+        working-directory: terraform/envs/${{ env.ENV }}/app
         run: terraform plan -input=false -out=tfplan
 
       - name: Terraform apply
-        working-directory: terraform/envs/dev/app
+        working-directory: terraform/envs/${{ env.ENV }}/app
         run: terraform apply -input=false -auto-approve tfplan
 
       - name: Leer salidas de Terraform
         id: salidas
-        working-directory: terraform/envs/dev/app
+        working-directory: terraform/envs/${{ env.ENV }}/app
         run: |
           echo "bucket=$(terraform output -raw bucket)" >> "$GITHUB_OUTPUT"
           echo "url=$(terraform output -raw url_sitio)" >> "$GITHUB_OUTPUT"
@@ -87,4 +101,4 @@ jobs:
         run: aws s3 sync dist/mfe-empresa/browser "s3://${{ steps.salidas.outputs.bucket }}/mfe/" --delete
 
       - name: Resumen
-        run: echo "Sitio dev (Ohio) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Sitio ${ENV} (Ohio) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
