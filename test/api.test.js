@@ -24,7 +24,8 @@ before(async () => {
         telefono: '',
         puesto: 'Gerente',
         rol: 'Administrador',
-        empresa: 'Alfa'
+        empresa: 'Alfa',
+        desempeno: 90
       },
       {
         id: '2',
@@ -35,7 +36,8 @@ before(async () => {
         telefono: '',
         puesto: 'Analista',
         rol: 'Operador',
-        empresa: 'Beta'
+        empresa: 'Beta',
+        desempeno: 40
       }
     ])
   );
@@ -114,4 +116,45 @@ test('escrituras simultáneas no corrompen el archivo', async () => {
 test('GET /api/empresas devuelve empresas únicas', async () => {
   const e = await (await fetch(`${base}/api/empresas`)).json();
   assert.ok(e.includes('Alfa') && e.includes('Beta'));
+});
+
+test('GET /api/ranking devuelve mejores y peores en orden', async () => {
+  const r = await (await fetch(`${base}/api/ranking?n=2`)).json();
+  assert.equal(r.mejores.length, 2);
+  assert.equal(r.mejores[0].id, '1');
+  assert.equal(r.mejores[0].ranking, 1);
+  assert.ok(r.mejores[0].desempeno >= r.mejores[1].desempeno);
+  assert.equal(r.peores[0].ranking, r.total);
+  assert.ok(r.peores[0].desempeno <= r.peores[1].desempeno);
+});
+
+test('cada cliente de la lista trae su ranking, único y de 1 a N', async () => {
+  const r = await (await fetch(`${base}/api/clientes?limit=100`)).json();
+  const pos = r.items.map((c) => c.ranking).sort((a, b) => a - b);
+  assert.deepEqual(
+    pos,
+    Array.from({ length: r.total }, (_, i) => i + 1)
+  );
+});
+
+test('desempeno fuera de 0 a 100 se rechaza', async () => {
+  const r = await fetch(`${base}/api/clientes`, {
+    method: 'POST',
+    headers: j,
+    body: JSON.stringify({ ...valido, desempeno: 150 })
+  });
+  assert.equal(r.status, 400);
+});
+
+test('el ranking se recalcula al cambiar el desempeno', async () => {
+  const c = await (
+    await fetch(`${base}/api/clientes`, {
+      method: 'POST',
+      headers: j,
+      body: JSON.stringify({ ...valido, desempeno: 100 })
+    })
+  ).json();
+  const r = await (await fetch(`${base}/api/ranking?n=1`)).json();
+  assert.equal(r.mejores[0].id, c.id);
+  await fetch(`${base}/api/clientes/${c.id}`, { method: 'DELETE' });
 });
