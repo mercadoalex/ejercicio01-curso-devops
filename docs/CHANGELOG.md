@@ -28,3 +28,5 @@
 - Angular lee `config.json` al arrancar y antepone la URL de la API a `/api/...`.
 - Nuevos módulos: `site-content`, `s3-data`, `lambda-api`, `iam-lambda-api`. La pila `app` usa el provider AWS v6.
 - Permiso de la Function URL con otro `statement_id`: AWS ya crea `FunctionURLAllowInvokeAction` solo y chocaba (409).
+- Tercer job `e2e` en `deploy-dev.yml`: Playwright da de alta un cliente por el formulario en el sitio de dev y luego lo borra.
+- Arreglo: la Lambda no leía el cuerpo de POST y PUT (`serverless-http` 3.2 con Express 5). Sube a `serverless-http` 4.0. Lo detectó la prueba e2e.

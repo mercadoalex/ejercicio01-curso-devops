@@ -33,6 +33,9 @@ jobs:
     permissions:
       id-token: write # pedir el token OIDC para asumir el rol de AWS
       contents: read
+    outputs:
+      url_sitio: ${{ steps.salidas.outputs.url }}
+      url_api: ${{ steps.salidas.outputs.api }}
     env:
       # Variables del ambiente en GitHub (dev: ENV = dev, REGION = us-east-2).
       AWS_REGION: ${{ vars.REGION }}
@@ -116,3 +119,37 @@ jobs:
           echo "Sitio ${ENV} (${AWS_REGION}): ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
           echo "" >> "$GITHUB_STEP_SUMMARY"
           echo "API: ${{ steps.salidas.outputs.api }}" >> "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    # Tercer job: pruebas end-to-end con Playwright contra el sitio ya desplegado en dev.
+    needs: desplegar
+    if: ${{ vars.CI_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      E2E_BASE_URL: ${{ needs.desplegar.outputs.url_sitio }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Instalar Chromium para Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Pruebas e2e (alta de cliente por el formulario)
+        run: npx playwright test
+
+      - name: Guardar reporte si falla
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 3

@@ -6,6 +6,7 @@
     "start": "node server/server.js",
     "build": "ng build shell && ng build mfe-empresa",
     "test": "node --test test/*.test.js",
+    "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -33,6 +34,7 @@
     "@angular/compiler-cli": "^19.2.0",
     "@aws-sdk/client-s3": "^3.1195.0",
     "@eslint/js": "^9.39.5",
+    "@playwright/test": "^1.66.1",
     "@types/jasmine": "~5.1.0",
     "angular-eslint": "^22.8.0",
     "eslint": "^9.39.5",
