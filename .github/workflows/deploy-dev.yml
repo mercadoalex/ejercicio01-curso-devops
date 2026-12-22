@@ -2,7 +2,7 @@ name: Deploy dev
 
 # Se ejecuta al fusionar a una rama de sprint (sprint/01, sprint/02...) o a mano.
 # Primero corren las pruebas del CI. Si pasan, Terraform crea la infraestructura
-# en Ohio (us-east-2) y se sube el sitio al bucket del ambiente dev.
+# en la región del ambiente (variable REGION; dev = us-east-2, Ohio) y se sube el sitio.
 on:
   push:
     branches:
@@ -33,14 +33,19 @@ jobs:
       id-token: write # pedir el token OIDC para asumir el rol de AWS
       contents: read
     env:
-      AWS_REGION: us-east-2 # Ohio
-      # Variable ENV del ambiente dev en GitHub (por ejemplo ENV = dev).
+      # Variables del ambiente en GitHub (dev: ENV = dev, REGION = us-east-2).
+      AWS_REGION: ${{ vars.REGION }}
+      TF_VAR_region: ${{ vars.REGION }}
       ENV: ${{ vars.ENV }}
       TF_VAR_ambiente: ${{ vars.ENV }}
     steps:
       - name: Comprobar ambiente
         run: |
-          echo "Ambiente: ${ENV:-sin definir}"
+          echo "Ambiente: ${ENV:-sin definir}  Región: ${AWS_REGION:-sin definir}"
+          if [ -z "$AWS_REGION" ]; then
+            echo "::error::Falta la variable REGION en el ambiente de GitHub."
+            exit 1
+          fi
           if [ "$ENV" != "dev" ]; then
             echo "::error::La variable ENV debe ser 'dev' en este workflow (valor actual: '${ENV}')."
             exit 1
@@ -101,4 +106,4 @@ jobs:
         run: aws s3 sync dist/mfe-empresa/browser "s3://${{ steps.salidas.outputs.bucket }}/mfe/" --delete
 
       - name: Resumen
-        run: echo "Sitio ${ENV} (Ohio) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+        run: echo "Sitio ${ENV} (${AWS_REGION}) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"

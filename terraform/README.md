@@ -28,7 +28,11 @@ Archivo: `.github/workflows/deploy-dev.yml`.
 6. Sube el shell a la raíz del bucket y el microfrontend a la carpeta `mfe/`.
 7. Escribe la URL del sitio en el resumen de la corrida.
 
-El pipeline lee la variable `ENV` del ambiente `dev` de GitHub (valor `dev`). La usa para elegir la carpeta de Terraform (`envs/ENV/app`), la ruta del estado (`clientes/ENV/app.tfstate`) y la variable `ambiente`. Si `ENV` no vale `dev`, el pipeline se detiene.
+El pipeline lee dos variables del ambiente `dev` de GitHub: `ENV` (valor `dev`) y `REGION` (valor `us-east-2`). `REGION` elige dónde se crea el sitio. El bucket de estado se queda en `us-east-2`.
+
+`ENV` se usa para elegir la carpeta de Terraform (`envs/ENV/app`), la ruta del estado (`clientes/ENV/app.tfstate`) y la variable `ambiente`. Si `ENV` no vale `dev` o falta `REGION`, el pipeline se detiene.
+
+Cambiar `REGION` cuando el sitio ya existe obliga a recrear el bucket: corre primero `terraform destroy` en la región vieja.
 
 Se apaga con `gh variable set CI_ENABLED --body false`.
 
