@@ -1,8 +1,9 @@
 name: Deploy dev
 
 # Se ejecuta al fusionar a una rama de sprint (sprint/01, sprint/02...) o a mano.
-# Primero corren las pruebas del CI. Si pasan, Terraform crea la infraestructura
-# en la región del ambiente (variable REGION; dev = us-east-2, Ohio) y se sube el sitio.
+# Primero corren las pruebas del CI. Si pasan, Terraform crea TODO de forma declarativa
+# en la región del ambiente (variable REGION; dev = us-east-2, Ohio):
+# bucket del sitio y sus archivos, config.json, bucket de datos, Lambda de la API y su URL.
 on:
   push:
     branches:
@@ -60,8 +61,12 @@ jobs:
 
       - run: npm ci
 
-      - name: Compilar (crea dist)
+      - name: Compilar el sitio (crea dist)
         run: npm run build
+
+      - name: Instalar dependencias de la API (para el zip de la Lambda)
+        working-directory: server
+        run: npm ci --omit=dev
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -71,6 +76,7 @@ jobs:
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: 1.11.3
+          terraform_wrapper: false
 
       - name: Terraform init
         working-directory: terraform/envs/${{ env.ENV }}/app
@@ -95,15 +101,18 @@ jobs:
         id: salidas
         working-directory: terraform/envs/${{ env.ENV }}/app
         run: |
-          echo "bucket=$(terraform output -raw bucket)" >> "$GITHUB_OUTPUT"
           echo "url=$(terraform output -raw url_sitio)" >> "$GITHUB_OUTPUT"
+          echo "api=$(terraform output -raw url_api)" >> "$GITHUB_OUTPUT"
 
-      # El shell va en la raíz del bucket y el microfrontend en mfe/ (el shell lo busca en /mfe/main.js).
-      - name: Subir el shell
-        run: aws s3 sync dist/shell/browser "s3://${{ steps.salidas.outputs.bucket }}/" --delete --exclude "mfe/*"
-
-      - name: Subir el microfrontend
-        run: aws s3 sync dist/mfe-empresa/browser "s3://${{ steps.salidas.outputs.bucket }}/mfe/" --delete
+      - name: Probar la API
+        run: |
+          curl -fsS "${{ steps.salidas.outputs.api }}/health"
+          echo
+          curl -fsS "${{ steps.salidas.outputs.api }}/api/clientes?limit=1" | head -c 300
+          echo
 
       - name: Resumen
-        run: echo "Sitio ${ENV} (${AWS_REGION}) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          echo "Sitio ${ENV} (${AWS_REGION}): ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "API: ${{ steps.salidas.outputs.api }}" >> "$GITHUB_STEP_SUMMARY"

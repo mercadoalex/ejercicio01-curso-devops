@@ -8,6 +8,8 @@
 
 # Node
 /node_modules
+# Dependencias de la API (se instalan en el pipeline antes de empaquetar la Lambda)
+server/node_modules/
 npm-debug.log
 yarn-error.log
 

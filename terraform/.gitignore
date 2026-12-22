@@ -3,3 +3,6 @@
 *.tfstate.*
 crash.log
 *.tfplan
+tfplan
+# zip de la Lambda que arma Terraform
+.build/
