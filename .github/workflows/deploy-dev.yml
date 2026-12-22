@@ -1,0 +1,90 @@
+name: Deploy dev
+
+# Se ejecuta al fusionar a una rama de sprint (sprint/01, sprint/02...) o a mano.
+# Primero corren las pruebas del CI. Si pasan, Terraform crea la infraestructura
+# en Ohio (us-east-2) y se sube el sitio al bucket del ambiente dev.
+on:
+  push:
+    branches:
+      - 'sprint/**'
+  workflow_dispatch:
+
+# Un solo despliegue a la vez; uno nuevo espera al anterior (no se cancela a medias).
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    # Formato, lint, pruebas y compilación (mismo CI de los pull requests).
+    uses: ./.github/workflows/ci.yml
+
+  desplegar:
+    needs: pruebas
+    # Interruptor: gh variable set CI_ENABLED --body false
+    if: ${{ vars.CI_ENABLED != 'false' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: dev
+    permissions:
+      id-token: write # pedir el token OIDC para asumir el rol de AWS
+      contents: read
+    env:
+      AWS_REGION: us-east-2 # Ohio
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Compilar (crea dist)
+        run: npm run build
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.11.3
+
+      - name: Terraform init
+        working-directory: terraform/envs/dev/app
+        run: terraform init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}"
+
+      - name: Terraform validate
+        working-directory: terraform/envs/dev/app
+        run: terraform validate
+
+      - name: Terraform plan
+        working-directory: terraform/envs/dev/app
+        run: terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        working-directory: terraform/envs/dev/app
+        run: terraform apply -input=false -auto-approve tfplan
+
+      - name: Leer salidas de Terraform
+        id: salidas
+        working-directory: terraform/envs/dev/app
+        run: |
+          echo "bucket=$(terraform output -raw bucket)" >> "$GITHUB_OUTPUT"
+          echo "url=$(terraform output -raw url_sitio)" >> "$GITHUB_OUTPUT"
+
+      # El shell va en la raíz del bucket y el microfrontend en mfe/ (el shell lo busca en /mfe/main.js).
+      - name: Subir el shell
+        run: aws s3 sync dist/shell/browser "s3://${{ steps.salidas.outputs.bucket }}/" --delete --exclude "mfe/*"
+
+      - name: Subir el microfrontend
+        run: aws s3 sync dist/mfe-empresa/browser "s3://${{ steps.salidas.outputs.bucket }}/mfe/" --delete
+
+      - name: Resumen
+        run: echo "Sitio dev (Ohio) ${{ steps.salidas.outputs.url }}" >> "$GITHUB_STEP_SUMMARY"

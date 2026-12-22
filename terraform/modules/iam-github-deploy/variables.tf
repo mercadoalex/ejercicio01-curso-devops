@@ -28,3 +28,33 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "terraform_permissions" {
+  description = "Si es true, el rol también puede ejecutar Terraform sobre la pila app (S3 del sitio, VPC y estado)."
+  type        = bool
+  default     = false
+}
+
+variable "state_bucket" {
+  description = "Bucket del estado de Terraform."
+  type        = string
+  default     = ""
+}
+
+variable "state_key_prefix" {
+  description = "Carpeta del estado dentro del bucket, por ejemplo clientes/dev."
+  type        = string
+  default     = ""
+}
+
+variable "site_bucket_prefix" {
+  description = "Prefijo de los buckets del sitio que el rol puede crear y borrar."
+  type        = string
+  default     = ""
+}
+
+variable "resource_name_prefix" {
+  description = "Prefijo de nombre de los recursos de red (solo informativo en etiquetas)."
+  type        = string
+  default     = ""
+}

@@ -20,7 +20,7 @@ flowchart LR
   R --> J[(data/clientes.json)]
 ```
 
-Documentación técnica completa en [docs/](docs/README.md).
+Documentación técnica completa en [docs/](docs/README.md). Entrega en AWS: [arquitectura-aws.md](docs/arquitectura-aws.md).
 
 ## Correr
 

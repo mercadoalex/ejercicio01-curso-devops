@@ -1,7 +1,7 @@
 variable "region" {
-  description = "Región de AWS. mx-central-1 = México (Querétaro)."
+  description = "Ohio."
   type        = string
-  default     = "mx-central-1"
+  default     = "us-east-2"
 }
 
 variable "proyecto" {
@@ -15,6 +15,12 @@ variable "github_repo" {
 }
 
 variable "create_oidc_provider" {
-  description = "El proveedor OIDC de GitHub es uno por cuenta. Lo crea un solo ambiente."
+  description = "El proveedor OIDC de GitHub es uno por cuenta."
   type        = bool
+  default     = true
+}
+
+variable "state_bucket" {
+  description = "Salida bucket_estado del paso bootstrap."
+  type        = string
 }

@@ -64,3 +64,62 @@ resource "aws_iam_role_policy" "subir_sitio" {
   role   = aws_iam_role.deploy.id
   policy = data.aws_iam_policy_document.subir_sitio.json
 }
+
+# Permisos para que el pipeline ejecute Terraform sobre la pila app.
+# No incluye IAM: el pipeline no puede crear ni cambiar roles.
+data "aws_iam_policy_document" "terraform" {
+  count = var.terraform_permissions ? 1 : 0
+
+  # Estado de Terraform: solo su carpeta.
+  statement {
+    sid       = "EstadoListar"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::${var.state_bucket}"]
+
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["${var.state_key_prefix}/*"]
+    }
+  }
+
+  statement {
+    sid       = "EstadoLeerEscribir"
+    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    resources = ["arn:aws:s3:::${var.state_bucket}/${var.state_key_prefix}/*"]
+  }
+
+  # Buckets del sitio (crear, configurar y borrar).
+  statement {
+    sid     = "BucketsDelSitio"
+    actions = ["s3:*"]
+    resources = [
+      "arn:aws:s3:::${var.site_bucket_prefix}*",
+      "arn:aws:s3:::${var.site_bucket_prefix}*/*",
+    ]
+  }
+
+  # Red: VPC, subred pública, gateway y rutas.
+  statement {
+    sid = "Red"
+    actions = [
+      "ec2:Describe*",
+      "ec2:CreateVpc", "ec2:DeleteVpc", "ec2:ModifyVpcAttribute",
+      "ec2:CreateSubnet", "ec2:DeleteSubnet", "ec2:ModifySubnetAttribute",
+      "ec2:CreateInternetGateway", "ec2:DeleteInternetGateway",
+      "ec2:AttachInternetGateway", "ec2:DetachInternetGateway",
+      "ec2:CreateRouteTable", "ec2:DeleteRouteTable",
+      "ec2:CreateRoute", "ec2:DeleteRoute",
+      "ec2:AssociateRouteTable", "ec2:DisassociateRouteTable",
+      "ec2:CreateTags", "ec2:DeleteTags",
+    ]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "terraform" {
+  count  = var.terraform_permissions ? 1 : 0
+  name   = "ejecutar-terraform"
+  role   = aws_iam_role.deploy.id
+  policy = data.aws_iam_policy_document.terraform[0].json
+}
