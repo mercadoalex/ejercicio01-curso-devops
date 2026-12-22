@@ -14,8 +14,3 @@ output "vpc_id" {
 output "subnet_publica_id" {
   value = module.red.public_subnet_id
 }
-
-output "rol_deploy_arn" {
-  description = "Guardar como variable AWS_ROLE_ARN del ambiente en GitHub."
-  value       = module.deploy.role_arn
-}

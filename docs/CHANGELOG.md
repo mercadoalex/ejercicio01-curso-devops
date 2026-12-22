@@ -14,3 +14,5 @@
 - Prettier (`npm run format`) y revisión de formato en CI.
 - Reglas estrictas de TypeScript en ESLint.
 - Carpeta `terraform/` con módulos de S3 sitio web público, VPC con subred pública y rol IAM OIDC, para `dev` y `prod`.
+- Pipeline `deploy-dev.yml`: tras las pruebas, Terraform despliega el sitio estático en Ohio (`us-east-2`), ambiente `dev`.
+- Terraform de `dev` dividido en `identity` (a mano) y `app` (pipeline), con estado remoto en S3.
