@@ -16,6 +16,7 @@ module "deploy" {
   source               = "../../../modules/iam-github-deploy"
   name                 = local.nombre
   github_repo          = var.github_repo
+  github_sub_prefixes  = var.github_sub_prefixes
   github_environment   = local.ambiente
   bucket_arn           = "arn:aws:s3:::${local.bucket_sitio}"
   create_oidc_provider = var.create_oidc_provider

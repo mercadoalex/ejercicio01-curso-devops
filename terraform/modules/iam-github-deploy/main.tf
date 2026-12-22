@@ -32,10 +32,15 @@ data "aws_iam_policy_document" "confianza" {
     }
 
     # Solo este repositorio y solo este ambiente de GitHub.
+    # GitHub puede mandar el formato clásico (repo:dueño/nombre) o el inmutable con IDs
+    # (repo:dueño@ID/nombre@ID). Se aceptan los dos, siempre con valor exacto.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:environment:${var.github_environment}"]
+      values = concat(
+        ["repo:${var.github_repo}:environment:${var.github_environment}"],
+        [for p in var.github_sub_prefixes : "${p}:environment:${var.github_environment}"]
+      )
     }
   }
 }

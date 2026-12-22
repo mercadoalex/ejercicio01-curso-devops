@@ -58,3 +58,9 @@ variable "resource_name_prefix" {
   type        = string
   default     = ""
 }
+
+variable "github_sub_prefixes" {
+  description = "Prefijos extra del claim sub (formato inmutable de GitHub, por ejemplo repo:dueño@ID/nombre@ID)."
+  type        = list(string)
+  default     = []
+}
