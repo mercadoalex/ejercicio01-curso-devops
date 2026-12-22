@@ -78,3 +78,4 @@ gh variable set AWS_ROLE_ARN --env dev --body "ARN_DEL_ROL"
 - El proveedor OIDC de GitHub es uno por cuenta. Si ya existe, usa `-var="create_oidc_provider=false"` en el paso 3.
 - El rol del pipeline puede crear y borrar buckets con el prefijo `clientes-dev-sitio-`, tocar la VPC y escribir en `clientes/dev/` del bucket de estado.
 - Deshacer el sitio: ejecuta `terraform destroy` en `envs/dev/app`. Deshacer la identidad: lo mismo en `envs/dev/identity`.
+- El repo usa el formato inmutable de GitHub para la identidad OIDC (`repo:mercadoalex@1033792/ejercicio01-curso-devops@1505949105`). El rol acepta ese formato y el clásico. Si el pipeline da `Not authorized to perform sts:AssumeRoleWithWebIdentity`, revisa `sub_claim_prefix` con `gh api repos/mercadoalex/ejercicio01-curso-devops/actions/oidc/customization/sub`.

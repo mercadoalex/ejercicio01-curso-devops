@@ -21,3 +21,4 @@
 - `TODO.md` con la lógica del ranking para el sprint 03.
 - El pipeline `deploy-dev.yml` usa la variable `ENV` de GitHub para saber el ambiente (carpeta, estado y variable `ambiente` de Terraform).
 - El pipeline usa la variable `REGION` de GitHub para la región de AWS y de Terraform (dev = `us-east-2`).
+- El rol OIDC acepta el formato inmutable del claim `sub` de GitHub (arregla `Not authorized to perform sts:AssumeRoleWithWebIdentity`).
