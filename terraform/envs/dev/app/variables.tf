@@ -1,5 +1,5 @@
 variable "region" {
-  description = "Ohio."
+  description = "Región donde se crea el sitio. El pipeline la toma de la variable REGION de GitHub (dev = us-east-2)."
   type        = string
   default     = "us-east-2"
 }
@@ -7,4 +7,15 @@ variable "region" {
 variable "proyecto" {
   type    = string
   default = "clientes"
+}
+
+variable "ambiente" {
+  description = "Nombre del ambiente. El pipeline lo toma de la variable ENV de GitHub."
+  type        = string
+  default     = "dev"
+
+  validation {
+    condition     = var.ambiente == "dev"
+    error_message = "Esta pila solo despliega el ambiente dev."
+  }
 }

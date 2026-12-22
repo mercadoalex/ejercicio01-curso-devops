@@ -11,7 +11,7 @@ terraform {
   # El bucket se pasa al iniciar: terraform init -backend-config="bucket=NOMBRE"
   backend "s3" {
     key          = "clientes/dev/app.tfstate"
-    region       = "us-east-2"
+    region       = "us-east-2" # región del bucket de estado (bootstrap), no la del sitio
     encrypt      = true
     use_lockfile = true
   }
