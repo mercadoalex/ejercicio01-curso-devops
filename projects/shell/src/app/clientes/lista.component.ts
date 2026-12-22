@@ -34,6 +34,7 @@ import { ClientesService } from '../core/clientes.service';
         <table class="table table-hover mb-0">
           <thead class="table-light">
             <tr>
+              <th class="text-center">#</th>
               <th>Cliente</th>
               <th class="d-none d-md-table-cell">Empresa</th>
               <th class="d-none d-lg-table-cell">Puesto</th>
@@ -45,6 +46,7 @@ import { ClientesService } from '../core/clientes.service';
           <tbody>
             @for (c of clientes(); track c.id) {
               <tr>
+                <td class="text-center fw-bold">{{ c.ranking }}</td>
                 <td>
                   <div class="d-flex align-items-center gap-2">
                     <span class="avatar">{{ c.nombre[0] }}{{ c.apellido[0] }}</span>
@@ -71,7 +73,7 @@ import { ClientesService } from '../core/clientes.service';
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="text-center text-muted py-5">
+                <td colspan="7" class="text-center text-muted py-5">
                   @if (cargando()) {
                     Cargando…
                   } @else {

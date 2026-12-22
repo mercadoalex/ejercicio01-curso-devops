@@ -67,6 +67,19 @@ import { MfeLoaderService } from '../core/mfe-loader.service';
                 <input id="puesto" class="form-control" formControlName="puesto" />
               </div>
               <div class="col-12 col-md-6">
+                <label class="form-label" for="desempeno">Desempeño (0 a 100)</label>
+                <input
+                  id="desempeno"
+                  type="number"
+                  min="0"
+                  max="100"
+                  class="form-control"
+                  formControlName="desempeno"
+                  [class.is-invalid]="inv('desempeno')"
+                />
+                <div class="invalid-feedback">Usa un número de 0 a 100.</div>
+              </div>
+              <div class="col-12 col-md-6">
                 <label class="form-label" for="rol">Rol *</label>
                 <select id="rol" class="form-select" formControlName="rol">
                   @for (r of roles; track r) {
@@ -124,6 +137,7 @@ export class FormularioComponent implements OnInit {
     direccion: [''],
     puesto: [''],
     rol: ['Operador', Validators.required],
+    desempeno: [0, [Validators.min(0), Validators.max(100)]],
     empresa: ['']
   });
 
