@@ -27,3 +27,4 @@
 - La API guarda en un "almacén" intercambiable (`server/almacenes.js`): archivo local o S3.
 - Angular lee `config.json` al arrancar y antepone la URL de la API a `/api/...`.
 - Nuevos módulos: `site-content`, `s3-data`, `lambda-api`, `iam-lambda-api`. La pila `app` usa el provider AWS v6.
+- Permiso de la Function URL con otro `statement_id`: AWS ya crea `FunctionURLAllowInvokeAction` solo y chocaba (409).
