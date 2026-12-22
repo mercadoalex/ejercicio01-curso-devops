@@ -12,7 +12,10 @@ export class MfeLoaderService {
         s.type = 'module';
         s.src = '/mfe/main.js';
         s.onload = () => customElements.whenDefined('mfe-empresa').then(() => resolve());
-        s.onerror = () => { this.promesa = undefined; reject(new Error('No se pudo cargar el microfrontend')); };
+        s.onerror = () => {
+          this.promesa = undefined;
+          reject(new Error('No se pudo cargar el microfrontend'));
+        };
         document.head.appendChild(s);
       });
     }

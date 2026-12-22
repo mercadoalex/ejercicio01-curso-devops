@@ -16,7 +16,9 @@ import { MfeLoaderService } from '../core/mfe-loader.service';
         <div class="card shadow-sm border-0">
           <div class="card-body p-4">
             <h2 class="h4 mb-4">{{ id ? 'Editar cliente' : 'Nuevo cliente' }}</h2>
-            @if (error()) { <div class="alert alert-danger">{{ error() }}</div> }
+            @if (error()) {
+              <div class="alert alert-danger">{{ error() }}</div>
+            }
 
             <form [formGroup]="form" (ngSubmit)="guardar()" novalidate class="row g-3">
               <div class="col-12 col-md-6">
@@ -26,17 +28,34 @@ import { MfeLoaderService } from '../core/mfe-loader.service';
               </div>
               <div class="col-12 col-md-6">
                 <label class="form-label" for="apellido">Apellido *</label>
-                <input id="apellido" class="form-control" formControlName="apellido" [class.is-invalid]="inv('apellido')" />
+                <input
+                  id="apellido"
+                  class="form-control"
+                  formControlName="apellido"
+                  [class.is-invalid]="inv('apellido')"
+                />
                 <div class="invalid-feedback">Escribe el apellido.</div>
               </div>
               <div class="col-12 col-md-6">
                 <label class="form-label" for="correo">Correo *</label>
-                <input id="correo" type="email" class="form-control" formControlName="correo" [class.is-invalid]="inv('correo')" />
+                <input
+                  id="correo"
+                  type="email"
+                  class="form-control"
+                  formControlName="correo"
+                  [class.is-invalid]="inv('correo')"
+                />
                 <div class="invalid-feedback">Escribe un correo válido.</div>
               </div>
               <div class="col-12 col-md-6">
                 <label class="form-label" for="telefono">Teléfono</label>
-                <input id="telefono" type="tel" class="form-control" formControlName="telefono" [class.is-invalid]="inv('telefono')" />
+                <input
+                  id="telefono"
+                  type="tel"
+                  class="form-control"
+                  formControlName="telefono"
+                  [class.is-invalid]="inv('telefono')"
+                />
                 <div class="invalid-feedback">Usa de 10 dígitos.</div>
               </div>
               <div class="col-12">
@@ -48,20 +67,41 @@ import { MfeLoaderService } from '../core/mfe-loader.service';
                 <input id="puesto" class="form-control" formControlName="puesto" />
               </div>
               <div class="col-12 col-md-6">
+                <label class="form-label" for="desempeno">Desempeño (0 a 100)</label>
+                <input
+                  id="desempeno"
+                  type="number"
+                  min="0"
+                  max="100"
+                  class="form-control"
+                  formControlName="desempeno"
+                  [class.is-invalid]="inv('desempeno')"
+                />
+                <div class="invalid-feedback">Usa un número de 0 a 100.</div>
+              </div>
+              <div class="col-12 col-md-6">
                 <label class="form-label" for="rol">Rol *</label>
                 <select id="rol" class="form-select" formControlName="rol">
-                  @for (r of roles; track r) { <option [value]="r">{{ r }}</option> }
+                  @for (r of roles; track r) {
+                    <option [value]="r">{{ r }}</option>
+                  }
                 </select>
               </div>
 
               <div class="col-12">
                 @if (mfeListo()) {
-                  <mfe-empresa [empresa]="form.value.empresa" [empresas]="empresas()" (empresaChange)="form.patchValue({ empresa: $any($event).detail })"></mfe-empresa>
+                  <mfe-empresa
+                    [empresa]="form.value.empresa"
+                    [empresas]="empresas()"
+                    (empresaChange)="form.patchValue({ empresa: $any($event).detail })"
+                  ></mfe-empresa>
                 } @else if (mfeError()) {
                   <label class="form-label" for="empresa">Empresa</label>
                   <input id="empresa" class="form-control" formControlName="empresa" />
                   <div class="form-text text-warning">El selector de empresa no cargó; usa este campo.</div>
-                } @else { <div class="text-muted">Cargando selector de empresa…</div> }
+                } @else {
+                  <div class="text-muted">Cargando selector de empresa…</div>
+                }
               </div>
 
               <div class="col-12 d-flex gap-2 justify-content-end mt-4">
@@ -97,6 +137,7 @@ export class FormularioComponent implements OnInit {
     direccion: [''],
     puesto: [''],
     rol: ['Operador', Validators.required],
+    desempeno: [0, [Validators.min(0), Validators.max(100)]],
     empresa: ['']
   });
 
@@ -106,7 +147,10 @@ export class FormularioComponent implements OnInit {
     const falla = () => this.mfeError.set(true);
     if (this.id) {
       this.svc.obtener(this.id).subscribe({
-        next: (c) => { this.form.patchValue(c); this.mfe.cargar().then(listo, falla); },
+        next: (c) => {
+          this.form.patchValue(c);
+          this.mfe.cargar().then(listo, falla);
+        },
         error: () => this.router.navigate(['/clientes'])
       });
     } else {
@@ -115,18 +159,24 @@ export class FormularioComponent implements OnInit {
   }
 
   inv(c: string) {
-    const ctl = this.form.get(c)!;
-    return ctl.invalid && (ctl.touched || ctl.dirty);
+    const ctl = this.form.get(c);
+    return !!ctl && ctl.invalid && (ctl.touched || ctl.dirty);
   }
 
   guardar() {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
     this.guardando.set(true);
     const datos = this.form.getRawValue();
     const op = this.id ? this.svc.actualizar(this.id, datos) : this.svc.crear(datos);
     op.subscribe({
       next: () => this.router.navigate(['/clientes']),
-      error: () => { this.error.set('No se pudo guardar.'); this.guardando.set(false); }
+      error: () => {
+        this.error.set('No se pudo guardar.');
+        this.guardando.set(false);
+      }
     });
   }
 }
