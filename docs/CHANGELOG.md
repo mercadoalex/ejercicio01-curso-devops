@@ -16,3 +16,6 @@
 - Carpeta `terraform/` con módulos de S3 sitio web público, VPC con subred pública y rol IAM OIDC, para `dev` y `prod`.
 - Pipeline `deploy-dev.yml`: tras las pruebas, Terraform despliega el sitio estático en Ohio (`us-east-2`), ambiente `dev`.
 - Terraform de `dev` dividido en `identity` (a mano) y `app` (pipeline), con estado remoto en S3.
+- Ranking de clientes por desempeño: posición para cada cliente, `GET /api/ranking` y pantalla con los 5 mejores y los 5 peores.
+- 32 clientes de prueba aleatorios en `data/clientes.json` (ambiente `dev`).
+- `TODO.md` con la lógica del ranking para el sprint 03.
