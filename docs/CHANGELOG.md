@@ -13,3 +13,4 @@
 
 - Prettier (`npm run format`) y revisión de formato en CI.
 - Reglas estrictas de TypeScript en ESLint.
+- Diagrama de arquitectura para entregar el proyecto en AWS, región Querétaro (`docs/arquitectura-aws.md`).
