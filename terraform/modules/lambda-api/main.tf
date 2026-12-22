@@ -104,6 +104,8 @@ resource "aws_lambda_function_url" "api" {
 
 # Desde octubre de 2025 una Function URL pública necesita los dos permisos.
 # invoked_via_function_url: solo se puede invocar por la URL, no por otras vías.
+# AWS puede agregar por su cuenta "FunctionURLAllowInvokeAction" al crear la URL;
+# por eso nuestro permiso usa otro statement_id y no choca (409 ResourceConflict).
 resource "aws_lambda_permission" "url_publica" {
   statement_id           = "FunctionURLAllowPublicAccess"
   action                 = "lambda:InvokeFunctionUrl"
@@ -113,7 +115,7 @@ resource "aws_lambda_permission" "url_publica" {
 }
 
 resource "aws_lambda_permission" "invocar_por_url" {
-  statement_id             = "FunctionURLAllowInvokeAction"
+  statement_id             = "TerraformFunctionUrlInvoke"
   action                   = "lambda:InvokeFunction"
   function_name            = aws_lambda_function.api.function_name
   principal                = "*"
