@@ -7,11 +7,9 @@ terraform {
       version = "~> 5.0"
     }
   }
-
-  # Estado local por ahora. Antes de trabajar en equipo, moverlo a S3:
-  # backend "s3" { bucket = "..." key = "clientes/ENV/terraform.tfstate" region = "mx-central-1" }
 }
 
+# Esta pila se aplica a mano (estado local). El pipeline NO la toca, así no puede cambiar sus propios permisos.
 provider "aws" {
   region = var.region
 

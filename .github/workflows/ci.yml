@@ -3,6 +3,7 @@ name: CI
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 # Cancela la corrida anterior de la misma rama (ahorra minutos).
 concurrency:
